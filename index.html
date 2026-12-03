@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Калькулятор рейса — Морской Радар</title>
+  <style>
+    :root {
+      --bg-navy: #0B192C;
+      --bg-card: #11243E;
+      --bg-card-2: #162E4F;
+      --bg-input: #081220;
+      --accent: #FF5E00;
+      --accent-hover: #FF7321;
+      --accent-soft: rgba(255, 94, 0, 0.14);
+      --accent-border: rgba(255, 94, 0, 0.35);
+      --text-main: #F4F7FA;
+      --text-muted: #93A6BE;
+      --border: rgba(255, 255, 255, 0.09);
+      --ok: #22C55E;
+      --radius: 16px;
+      --radius-sm: 11px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background-color: var(--bg-navy);
+      color: var(--text-main);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 16px 14px calc(36px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 6px 0 8px;
+    }
+
+    .footer a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .footer span {
+      margin: 0 6px;
+      color: var(--text-muted);
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(135deg, var(--bg-card) 0%, #0E2038 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--bg-input);
+      border: 1.5px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 20px;
+      color: var(--text-main);
+      box-shadow: 0 0 18px rgba(255, 94, 0, 0.2);
+      flex-shrink: 0;
+    }
+
+    .logo-badge span {
+      color: var(--accent);
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      margin: 0;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: 2px 0 0;
+    }
+
+    .pill-tag {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .tab-radio {
+      position: absolute;
+      left: -9999px;
+      top: auto;
+      width: 1px;
+      height: 1px;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      clip-path: inset(50%);
+      border: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+      background: var(--bg-input);
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+      position: relative;
+      z-index: 5;
+      isolation: isolate;
+      pointer-events: auto;
+    }
+
+    .tab-btn {
+      appearance: none;
+      -webkit-appearance: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 10px 6px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+      position: relative;
+      z-index: 6;
+      pointer-events: auto;
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    #tab-voyage:checked ~ .tabs [data-tab="voyage"],
+    #tab-service:checked ~ .tabs [data-tab="service"],
+    #tab-transit:checked ~ .tabs [data-tab="transit"] {
+      background: var(--accent);
+      color: #FFFFFF;
+      box-shadow: 0 4px 14px rgba(255, 94, 0, 0.35);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    #tab-voyage:checked ~ #panel-voyage,
+    #tab-service:checked ~ #panel-service,
+    #tab-transit:checked ~ #panel-transit {
+      display: block;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+      font-weight: 500;
+    }
+
+    input, select {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: var(--radius-sm);
+      padding: 11px 12px;
+      font-size: 15px;
+      outline: none;
+      font-family: inherit;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    input[type="date"],
+    input[type="datetime-local"],
+    select {
+      color-scheme: dark;
+    }
+
+    .btn {
+      width: 100%;
+      border: none;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background 0.18s ease;
+    }
+
+    .btn:hover, .btn:active {
+      background: var(--accent-hover);
+    }
+
+    .btn-ghost {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-main);
+      font-weight: 600;
+      font-size: 14px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .stat {
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .stat-val.accent {
+      color: var(--accent);
+    }
+
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: 4px 0 6px;
+    }
+
+    .progress-track {
+      height: 10px;
+      background: var(--bg-input);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, var(--accent) 0%, #FF8A3D 100%);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .milestone {
+      margin-top: 12px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+
+    .earnings {
+      margin-top: 12px;
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      font-size: 13px;
+    }
+
+    .earnings-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .earnings-row:first-child {
+      margin-top: 0;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(12px);
+      background: #0E2038;
+      border: 1px solid var(--accent-border);
+      color: var(--text-main);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 20;
+      white-space: nowrap;
+      max-width: calc(100% - 28px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .contract-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+
+    .contract-title {
+      font-size: 13px;
+    }
+
+    .contract-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .btn-del {
+      border: none;
+      background: transparent;
+      color: #F87171;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 6px 8px;
+      flex-shrink: 0;
+    }
+
+    .empty-note {
+      color: var(--text-muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 12px 0;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="brand">
+        <div class="logo-badge">R<span>.</span></div>
+        <div>
+          <p class="brand-title">Калькулятор рейса</p>
+          <p class="brand-sub">Морской Радар</p>
+        </div>
+      </div>
+      <div class="pill-tag">Mini App</div>
+    </div>
+
+    <input class="tab-radio" type="radio" name="radar-tab" id="tab-voyage" value="voyage" checked>
+    <input class="tab-radio" type="radio" name="radar-tab" id="tab-service" value="service">
+    <input class="tab-radio" type="radio" name="radar-tab" id="tab-transit" value="transit">
+
+    <div class="tabs" role="tablist">
+      <label class="tab-btn active" for="tab-voyage" data-tab="voyage" role="tab" aria-controls="panel-voyage" aria-selected="true" tabindex="0">⚓️ Рейс</label>
+      <label class="tab-btn" for="tab-service" data-tab="service" role="tab" aria-controls="panel-service" aria-selected="false" tabindex="0">🎖 Плавценз</label>
+      <label class="tab-btn" for="tab-transit" data-tab="transit" role="tab" aria-controls="panel-transit" aria-selected="false" tabindex="0">🚢 Переход</label>
+    </div>
+
+    <div id="panel-voyage" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <div class="card-title">Данные контракта</div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="signOnDate">Дата Sign On</label>
+            <input id="signOnDate" type="date" />
+          </div>
+          <div class="field">
+            <label for="contractDays">Дни контракта</label>
+            <input id="contractDays" type="number" min="1" step="1" inputmode="numeric" placeholder="180" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="monthlySalary">Зарплата / месяц (необяз.)</label>
+            <input id="monthlySalary" type="number" min="0" step="0.01" inputmode="decimal" placeholder="4500" />
+          </div>
+          <div class="field">
+            <label for="currency">Валюта</label>
+            <select id="currency">
+              <option value="USD">USD</option>
+              <option value="EUR">EUR</option>
+              <option value="UAH">UAH</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          Прогресс рейса
+          <span id="voyagePctLabel">—</span>
+        </div>
+        <div class="progress-meta">
+          <span id="voyageRangeLabel">Заполните дату и дни контракта</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="voyageProgress"></div>
+        </div>
+        <div class="stats">
+          <div class="stat">
+            <div class="stat-val" id="daysPassed">—</div>
+            <div class="stat-lbl">Прошло</div>
+          </div>
+          <div class="stat">
+            <div class="stat-val accent" id="daysLeft">—</div>
+            <div class="stat-lbl">Осталось</div>
+          </div>
+          <div class="stat">
+            <div class="stat-val" id="signOffDateLabel">—</div>
+            <div class="stat-lbl">Списание</div>
+          </div>
+        </div>
+        <div class="milestone" id="voyageMilestone">⚖️ Экватор рейса появится после расчёта.</div>
+        <div class="earnings hidden" id="voyageEarnings"></div>
+        <div class="btn-row" style="margin-top: 14px;">
+          <button class="btn" type="button" onclick="copyVoyageStatus()">📋 Скопировать статус</button>
+          <button class="btn-ghost" type="button" onclick="resetVoyage()">Сбросить</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="panel-service" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <div class="card-title">Добавить контракт</div>
+        <div class="field">
+          <label for="vesselName">Судно (необязательно)</label>
+          <input id="vesselName" type="text" placeholder="Название судна" />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="svcStart">Sign On</label>
+            <input id="svcStart" type="date" />
+          </div>
+          <div class="field">
+            <label for="svcEnd">Sign Off</label>
+            <input id="svcEnd" type="date" />
+          </div>
+        </div>
+        <button class="btn" type="button" onclick="addContract()">Добавить контракт</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          Общий плавценз
+          <span class="pill-tag" id="totalSeaDaysBadge">0 дн.</span>
+        </div>
+        <div class="milestone" id="seaSummaryText">0 г., 0 мес., 0 дн. (0 дн.)</div>
+        <div id="contractsList"></div>
+        <div id="serviceActions" class="hidden" style="margin-top: 12px;">
+          <button class="btn" type="button" onclick="copyServiceStatus()">📋 Скопировать плавценз</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="panel-transit" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <div class="card-title">Параметры перехода</div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="transitDistance">Дистанция, морские мили</label>
+            <input id="transitDistance" type="number" min="0" step="0.1" inputmode="decimal" placeholder="2400" />
+          </div>
+          <div class="field">
+            <label for="transitSpeed">Скорость, узлы</label>
+            <input id="transitSpeed" type="number" min="0" step="0.1" inputmode="decimal" placeholder="14" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="transitDeparture">Выход (необязательно)</label>
+          <input id="transitDeparture" type="datetime-local" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Топливо (необязательно)</div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="fuelPerDay">Расход, т/сут</label>
+            <input id="fuelPerDay" type="number" min="0" step="0.01" inputmode="decimal" placeholder="20" />
+          </div>
+          <div class="field">
+            <label for="fuelReservePct">Запас, %</label>
+            <input id="fuelReservePct" type="number" min="0" step="0.1" inputmode="decimal" placeholder="10" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="fuelPrice">Цена за тонну (необяз.)</label>
+            <input id="fuelPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="650" />
+          </div>
+          <div class="field">
+            <label for="fuelCurrency">Валюта</label>
+            <select id="fuelCurrency">
+              <option value="USD">USD</option>
+              <option value="EUR">EUR</option>
+              <option value="UAH">UAH</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          Расчёт перехода
+          <span id="transitTimeBadge">—</span>
+        </div>
+        <div class="stats">
+          <div class="stat">
+            <div class="stat-val" id="transitTimeVal">—</div>
+            <div class="stat-lbl">Время в пути</div>
+          </div>
+          <div class="stat">
+            <div class="stat-val accent" id="transitEtaVal">—</div>
+            <div class="stat-lbl">ETA</div>
+          </div>
+          <div class="stat">
+            <div class="stat-val" id="transitFuelVal">—</div>
+            <div class="stat-lbl">Топливо с запасом</div>
+          </div>
+        </div>
+        <div class="milestone" id="transitMilestone">🚢 Укажите дистанцию и скорость.</div>
+        <div id="transitActions" class="hidden" style="margin-top: 12px;">
+          <button class="btn" type="button" onclick="copyTransitStatus()">📋 Скопировать расчёт</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <a href="https://t.me/morskoiradar" target="_blank" rel="noopener">@morskoiradar</a>
+      <span>·</span>
+      <a href="https://t.me/morskoiradar_bot" target="_blank" rel="noopener">@morskoiradar_bot</a>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_VOYAGE = 'morskoiradar_voyage_v1';
+    const STORAGE_SERVICE = 'morskoiradar_service_v1';
+
+    function getTg() {
+      try {
+        return (window.Telegram && window.Telegram.WebApp) || null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function applyTelegramSdk() {
+      try {
+        const tg = getTg();
+        if (!tg) return;
+        if (typeof tg.ready === 'function') tg.ready();
+        if (typeof tg.expand === 'function') tg.expand();
+        if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#0B192C');
+        if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor('#0B192C');
+      } catch (e) {}
+    }
+
+    function loadTelegramSdk() {
+      try {
+        if (getTg()) {
+          applyTelegramSdk();
+          return;
+        }
+        const s = document.createElement('script');
+        s.src = 'https://telegram.org/js/telegram-web-app.js';
+        s.async = true;
+        s.onload = applyTelegramSdk;
+        s.onerror = function () {};
+        document.head.appendChild(s);
+      } catch (e) {}
+    }
+
+    loadTelegramSdk();
+
+    let toastTimer = null;
+
+    function el(id) {
+      return document.getElementById(id);
+    }
+
+    function switchTab(name) {
+      const radio = el('tab-' + name);
+      if (radio) radio.checked = true;
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        const on = btn.dataset.tab === name;
+        btn.classList.toggle('active', on);
+        btn.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+    }
+
+    function bindTabs() {
+      document.querySelectorAll('.tabs [data-tab]').forEach((btn) => {
+        const activate = (event) => {
+          const name = btn.dataset.tab;
+          if (!name) return;
+          switchTab(name);
+        };
+        btn.addEventListener('click', activate);
+        btn.addEventListener('pointerup', activate);
+        btn.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            activate(event);
+          }
+        });
+      });
+    }
+
+    function showToast(text) {
+      const node = el('toast');
+      node.textContent = text;
+      node.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => node.classList.remove('show'), 2200);
+      const tg = getTg();
+      if (tg && tg.HapticFeedback && typeof tg.HapticFeedback.notificationOccurred === 'function') {
+        try { tg.HapticFeedback.notificationOccurred('success'); } catch (e) {}
+      }
+    }
+
+    function copyText(text, okMessage) {
+      const done = () => showToast(okMessage);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+      } else {
+        fallbackCopy(text, done);
+      }
+    }
+
+    function fallbackCopy(text, done) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      done();
+    }
+
+    function parseLocalDate(str) {
+      if (!str) return null;
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(str).trim());
+      if (!m) return null;
+      const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    function startOfDay(d) {
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    }
+
+    function addDays(d, n) {
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+    }
+
+    function formatShortDate(d) {
+      if (!d) return '—';
+      return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function formatMoney(value, currency) {
+      const num = Number(value);
+      if (!isFinite(num)) return '—';
+      return `${num.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} ${currency}`;
+    }
+
+    function computeVoyageState() {
+      const start = parseLocalDate(el('signOnDate').value);
+      const total = Number(el('contractDays').value);
+      const salaryRaw = el('monthlySalary').value;
+      const salary = salaryRaw === '' ? null : Number(salaryRaw);
+      const currency = el('currency').value || 'USD';
+
+      if (!start || !isFinite(total) || total <= 0) {
+        return { valid: false, currency, salary: null };
+      }
+
+      const endDate = addDays(start, Math.floor(total) - 1);
+      const today = startOfDay(new Date());
+      const passedRaw = Math.floor((today - start) / 86400000) + 1;
+      const passed = Math.max(0, Math.min(Math.floor(total), passedRaw));
+      const left = Math.max(0, Math.floor(total) - passed);
+      const pct = Math.round((passed / total) * 100);
+      const equatorDate = addDays(start, Math.ceil(total / 2) - 1);
+      const equatorDay = Math.ceil(total / 2);
+      const dailyRate = salary != null && isFinite(salary) && salary >= 0 ? salary / 30 : null;
+      const earned = dailyRate != null ? dailyRate * passed : null;
+      const expected = dailyRate != null ? dailyRate * Math.floor(total) : null;
+
+      return {
+        valid: true,
+        start,
+        endDate,
+        today,
+        total: Math.floor(total),
+        passed,
+        left,
+        pct: Math.max(0, Math.min(100, pct)),
+        equatorDate,
+        equatorDay,
+        currency,
+        salary: dailyRate != null ? salary : null,
+        dailyRate,
+        earned,
+        expected
+      };
+    }
+
+    function updateVoyageState() {
+      const st = computeVoyageState();
+      const earnings = el('voyageEarnings');
+
+      if (!st.valid) {
+        el('voyagePctLabel').textContent = '—';
+        el('voyageRangeLabel').textContent = 'Заполните дату и дни контракта';
+        el('voyageProgress').style.width = '0%';
+        el('daysPassed').textContent = '—';
+        el('daysLeft').textContent = '—';
+        el('signOffDateLabel').textContent = '—';
+        el('voyageMilestone').textContent = '⚖️ Экватор рейса появится после расчёта.';
+        earnings.classList.add('hidden');
+        earnings.innerHTML = '';
+        return st;
+      }
+
+      el('voyagePctLabel').textContent = `${st.pct}%`;
+      el('voyageRangeLabel').textContent = `${formatShortDate(st.start)} → ${formatShortDate(st.endDate)}`;
+      el('voyageProgress').style.width = `${st.pct}%`;
+      el('daysPassed').textContent = `${st.passed} дн.`;
+      el('daysLeft').textContent = `${st.left} дн.`;
+      el('signOffDateLabel').textContent = formatShortDate(st.endDate).replace(/ г\./, '');
+
+      if (st.passed >= st.total) {
+        el('voyageMilestone').textContent = `⚖️ Контракт завершён ${formatShortDate(st.endDate)}. Экватор был ${formatShortDate(st.equatorDate)}.`;
+      } else if (st.passed === st.equatorDay) {
+        el('voyageMilestone').textContent = `⚖️ Сегодня экватор рейса (${st.equatorDay} дн. из ${st.total}).`;
+      } else if (st.passed > st.equatorDay) {
+        el('voyageMilestone').textContent = `⚖️ Экватор рейса пройден ${formatShortDate(st.equatorDate)} (день ${st.equatorDay}).`;
+      } else {
+        const untilEq = st.equatorDay - st.passed;
+        el('voyageMilestone').textContent = `⚖️ Экватор рейса через ${untilEq} дн. · ${formatShortDate(st.equatorDate)}`;
+      }
+
+      if (st.dailyRate != null) {
+        earnings.classList.remove('hidden');
+        earnings.innerHTML = `
+          <div class="earnings-row"><span>Начислено</span><b>${formatMoney(st.earned, st.currency)}</b></div>
+          <div class="earnings-row"><span>За весь контракт</span><b>${formatMoney(st.expected, st.currency)}</b></div>
+          <div class="earnings-row"><span>Ставка в день</span><b>${formatMoney(st.dailyRate, st.currency)}</b></div>
+        `;
+      } else {
+        earnings.classList.add('hidden');
+        earnings.innerHTML = '';
+      }
+      return st;
+    }
+
+    function saveVoyageData() {
+      const data = {
+        signOnDate: el('signOnDate').value,
+        contractDays: el('contractDays').value,
+        monthlySalary: el('monthlySalary').value,
+        currency: el('currency').value
+      };
+      localStorage.setItem(STORAGE_VOYAGE, JSON.stringify(data));
+      updateVoyageState();
+    }
+
+    function loadVoyageData() {
+      let data = {};
+      try {
+        data = JSON.parse(localStorage.getItem(STORAGE_VOYAGE) || '{}') || {};
+      } catch (e) {
+        data = {};
+      }
+      el('signOnDate').value = data.signOnDate || '';
+      el('contractDays').value = data.contractDays || '';
+      el('monthlySalary').value = data.monthlySalary || '';
+      el('currency').value = data.currency || 'USD';
+      updateVoyageState();
+    }
+
+    function copyVoyageStatus() {
+      const st = computeVoyageState();
+      if (!st.valid) {
+        showToast('Сначала заполните дату и дни контракта');
+        return;
+      }
+      const msg = [
+        `⚓️ Статус рейса: ${st.passed}/${st.total} дн. (${st.pct}%)`,
+        `⏳ Осталось до списания: ${st.left} дн. (≈ ${formatShortDate(st.endDate)})`,
+        `Морской Радар • @morskoiradar`
+      ].join('\n');
+      copyText(msg, 'Статус рейса скопирован');
+    }
+
+    function resetVoyage() {
+      localStorage.removeItem(STORAGE_VOYAGE);
+      el('monthlySalary').value = '';
+      loadVoyageData();
+      showToast('Данные рейса сброшены');
+    }
+
+    function getContracts() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_SERVICE) || '[]');
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveContracts(list) {
+      localStorage.setItem(STORAGE_SERVICE, JSON.stringify(list));
+      renderContracts();
+    }
+
+    function calcContractDays(startStr, endStr) {
+      const s = parseLocalDate(startStr);
+      const e = parseLocalDate(endStr);
+      if (!s || !e || e < s) return 0;
+      return Math.floor((e - s) / 86400000) + 1;
+    }
+
+    function addContract() {
+      const vessel = el('vesselName').value.trim() || 'Контракт';
+      const start = el('svcStart').value;
+      const end = el('svcEnd').value;
+      const days = calcContractDays(start, end);
+
+      if (!start || !end || days <= 0) {
+        showToast('Проверьте даты Sign On и Sign Off');
+        return;
+      }
+
+      const list = getContracts();
+      list.push({ id: Date.now(), vessel, start, end, days });
+      saveContracts(list);
+      el('vesselName').value = '';
+      showToast(`Добавлено: ${days} дн.`);
+    }
+
+    function deleteContract(id) {
+      const list = getContracts().filter((item) => item.id !== id);
+      saveContracts(list);
+    }
+
+    function formatDurationParts(totalDays) {
+      const years = Math.floor(totalDays / 365);
+      const remAfterYears = totalDays % 365;
+      const months = Math.floor(remAfterYears / 30);
+      const days = remAfterYears % 30;
+      return `${years} г., ${months} мес., ${days} дн.`;
+    }
+
+    function renderContracts() {
+      const list = getContracts();
+      const totalDays = list.reduce((sum, item) => sum + (Number(item.days) || 0), 0);
+
+      el('totalSeaDaysBadge').textContent = `${totalDays} дн.`;
+      el('seaSummaryText').textContent = `${formatDurationParts(totalDays)} (${totalDays} дн.)`;
+      el('serviceActions').classList.toggle('hidden', list.length === 0);
+
+      const container = el('contractsList');
+      if (list.length === 0) {
+        container.innerHTML = '<div class="empty-note">Пока нет добавленных контрактов.</div>';
+        return;
+      }
+
+      container.innerHTML = list.map((item) => `
+        <div class="contract-item">
+          <div>
+            <div class="contract-title">${escapeHtml(item.vessel)} — <b>${item.days} дн.</b></div>
+            <div class="contract-meta">${formatShortDate(parseLocalDate(item.start))} → ${formatShortDate(parseLocalDate(item.end))}</div>
+          </div>
+          <button class="btn-del" type="button" onclick="deleteContract(${item.id})">Удалить</button>
+        </div>
+      `).join('');
+    }
+
+    function copyServiceStatus() {
+      const list = getContracts();
+      const totalDays = list.reduce((sum, item) => sum + (Number(item.days) || 0), 0);
+      const msg = `🎖 Общий плавценз: ${formatDurationParts(totalDays)} (всего ${totalDays} дн.) — @morskoiradar`;
+      copyText(msg, 'Плавценз скопирован');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    ['signOnDate', 'contractDays', 'monthlySalary', 'currency'].forEach((id) => {
+      el(id).addEventListener('input', saveVoyageData);
+      el(id).addEventListener('change', saveVoyageData);
+    });
+
+
+    const STORAGE_TRANSIT = 'morskoiradar_transit_v1';
+
+    function parseNumber(value) {
+      if (value === '' || value == null) return null;
+      const n = Number(value);
+      return isFinite(n) ? n : null;
+    }
+
+    function parseDateTimeLocal(str) {
+      if (!str) return null;
+      const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?/.exec(String(str).trim());
+      if (!m) return null;
+      const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), m[6] ? Number(m[6]) : 0);
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    function formatDateTimeShort(d) {
+      if (!d) return '—';
+      return d.toLocaleString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function splitDurationHours(totalHours) {
+      const minutesTotal = Math.round(Math.abs(totalHours) * 60);
+      const days = Math.floor(minutesTotal / (60 * 24));
+      const hours = Math.floor((minutesTotal - days * 60 * 24) / 60);
+      const minutes = minutesTotal - days * 60 * 24 - hours * 60;
+      return { days, hours, minutes, totalHours, totalMinutes: minutesTotal };
+    }
+
+    function formatTransitDuration(parts) {
+      return `${parts.days} сут ${parts.hours} ч ${parts.minutes} мин`;
+    }
+
+    function formatTons(value) {
+      return `${Number(value).toLocaleString('ru-RU', { maximumFractionDigits: 3 })} т`;
+    }
+
+    function computeTransitState() {
+      const distance = parseNumber(el('transitDistance').value);
+      const speed = parseNumber(el('transitSpeed').value);
+      const departureRaw = el('transitDeparture').value;
+      const fuelPerDay = parseNumber(el('fuelPerDay').value);
+      const reservePct = parseNumber(el('fuelReservePct').value);
+      const fuelPrice = parseNumber(el('fuelPrice').value);
+      const currency = el('fuelCurrency').value || 'USD';
+
+      if (distance == null || speed == null) {
+        return { valid: false };
+      }
+      if (distance < 0 || speed <= 0) {
+        return { valid: false, error: 'Проверьте дистанцию и скорость' };
+      }
+
+      const hours = distance / speed;
+      const duration = splitDurationHours(hours);
+      let departure = null;
+      if (departureRaw) {
+        departure = parseDateTimeLocal(departureRaw);
+        if (!departure) return { valid: false, error: 'Некорректные дата и время выхода' };
+      }
+      const eta = departure ? new Date(departure.getTime() + duration.totalMinutes * 60 * 1000) : null;
+
+      let fuel = null;
+      if (fuelPerDay != null) {
+        if (fuelPerDay < 0) return { valid: false, error: 'Расход топлива не может быть отрицательным' };
+        const reserve = reservePct == null ? 0 : reservePct;
+        if (reserve < 0) return { valid: false, error: 'Запас не может быть отрицательным' };
+        const base = fuelPerDay * (hours / 24);
+        const withReserve = base * (1 + reserve / 100);
+        if (fuelPrice != null && fuelPrice < 0) return { valid: false, error: 'Цена топлива не может быть отрицательной' };
+        fuel = {
+          perDay: fuelPerDay,
+          reservePct: reserve,
+          base,
+          withReserve,
+          price: fuelPrice,
+          cost: fuelPrice != null ? withReserve * fuelPrice : null,
+          currency
+        };
+      }
+
+      return { valid: true, distance, speed, hours, duration, departure, eta, fuel };
+    }
+
+    function updateTransitState() {
+      const st = computeTransitState();
+      const actions = el('transitActions');
+      if (!st.valid) {
+        el('transitTimeBadge').textContent = '—';
+        el('transitTimeVal').textContent = '—';
+        el('transitEtaVal').textContent = '—';
+        el('transitFuelVal').textContent = '—';
+        el('transitMilestone').textContent = st.error || '🚢 Укажите дистанцию и скорость.';
+        actions.classList.add('hidden');
+        return st;
+      }
+
+      const dur = formatTransitDuration(st.duration);
+      el('transitTimeBadge').textContent = dur;
+      el('transitTimeVal').textContent = dur;
+      el('transitEtaVal').textContent = st.eta ? formatDateTimeShort(st.eta) : '—';
+      el('transitFuelVal').textContent = st.fuel ? formatTons(st.fuel.withReserve) : '—';
+
+      const lines = [
+        `🚢 Переход ${st.distance.toLocaleString('ru-RU')} м.миль при ${st.speed.toLocaleString('ru-RU')} уз.`
+      ];
+      lines.push(`⏱ Время в пути: ${dur}`);
+      if (st.departure && st.eta) {
+        lines.push(`ETA: ${formatDateTimeShort(st.eta)} (выход ${formatDateTimeShort(st.departure)})`);
+      } else {
+        lines.push('ETA: укажите дату и время выхода.');
+      }
+      if (st.fuel) {
+        lines.push(`Топливо: ${formatTons(st.fuel.base)} + запас ${st.fuel.reservePct}% = ${formatTons(st.fuel.withReserve)}`);
+        if (st.fuel.cost != null) {
+          lines.push(`Стоимость: ${formatMoney(st.fuel.cost, st.fuel.currency)}`);
+        }
+      }
+      el('transitMilestone').textContent = lines.join(' ');
+      actions.classList.remove('hidden');
+      return st;
+    }
+
+    function saveTransitData() {
+      const data = {
+        transitDistance: el('transitDistance').value,
+        transitSpeed: el('transitSpeed').value,
+        transitDeparture: el('transitDeparture').value,
+        fuelPerDay: el('fuelPerDay').value,
+        fuelReservePct: el('fuelReservePct').value,
+        fuelPrice: el('fuelPrice').value,
+        fuelCurrency: el('fuelCurrency').value
+      };
+      localStorage.setItem(STORAGE_TRANSIT, JSON.stringify(data));
+      updateTransitState();
+    }
+
+    function loadTransitData() {
+      let data = {};
+      try {
+        data = JSON.parse(localStorage.getItem(STORAGE_TRANSIT) || '{}') || {};
+      } catch (e) {
+        data = {};
+      }
+      el('transitDistance').value = data.transitDistance || '';
+      el('transitSpeed').value = data.transitSpeed || '';
+      el('transitDeparture').value = data.transitDeparture || '';
+      el('fuelPerDay').value = data.fuelPerDay || '';
+      el('fuelReservePct').value = data.fuelReservePct || '';
+      el('fuelPrice').value = data.fuelPrice || '';
+      el('fuelCurrency').value = data.fuelCurrency || 'USD';
+      updateTransitState();
+    }
+
+    function copyTransitStatus() {
+      const st = computeTransitState();
+      if (!st.valid) {
+        showToast(st.error || 'Сначала укажите дистанцию и скорость');
+        return;
+      }
+      const lines = [
+        `🚢 Расчёт перехода: ${st.distance} м.миль / ${st.speed} уз.`,
+        `⏱ Время в пути: ${formatTransitDuration(st.duration)}`
+      ];
+      if (st.departure && st.eta) {
+        lines.push(`🏁 Выход: ${formatDateTimeShort(st.departure)}`);
+        lines.push(`📍 ETA: ${formatDateTimeShort(st.eta)}`);
+      }
+      if (st.fuel) {
+        lines.push(`⛽ Топливо с запасом ${st.fuel.reservePct}%: ${formatTons(st.fuel.withReserve)}`);
+        if (st.fuel.cost != null) {
+          lines.push(`💰 Стоимость: ${formatMoney(st.fuel.cost, st.fuel.currency)}`);
+        }
+      }
+      lines.push('Морской Радар • @morskoiradar');
+      copyText(lines.join('\n'), 'Расчёт перехода скопирован');
+    }
+
+    ['transitDistance', 'transitSpeed', 'transitDeparture', 'fuelPerDay', 'fuelReservePct', 'fuelPrice', 'fuelCurrency'].forEach((id) => {
+      el(id).addEventListener('input', saveTransitData);
+      el(id).addEventListener('change', saveTransitData);
+    });
+
+    bindTabs();
+    loadVoyageData();
+    renderContracts();
+    loadTransitData();
+
+    window.RadarMiniApp = {
+      computeVoyageState,
+      computeTransitState,
+      formatTransitDuration,
+      splitDurationHours,
+      formatDurationParts,
+      calcContractDays,
+      parseLocalDate,
+      STORAGE_VOYAGE,
+      STORAGE_SERVICE,
+      STORAGE_TRANSIT
+    };
+  </script>
+</body>
+</html>
